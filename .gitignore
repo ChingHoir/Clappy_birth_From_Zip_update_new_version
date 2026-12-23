@@ -1,0 +1,12 @@
+# build output
+out/
+ClappyBird.jar
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+bin/
