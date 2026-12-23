@@ -21,12 +21,14 @@ import java.util.Map;
 
 /** Spend coins on bird skins and upgrades (coin magnet, crash shields). */
 public class ShopScreen extends BaseScreen {
-    private static final int CARD_W = 230;
-    private static final int CARD_H = 196;
-    private static final int GAP = 20;
-    private static final int GRID_X = (Config.WIDTH - (CARD_W * 4 + GAP * 3)) / 2;
-    private static final int GRID_Y = 108;
-    private static final int UPGRADE_Y = 532;
+    private static final int COLUMNS = 5;
+    private static final int CARD_W = 210;
+    private static final int CARD_H = 186;
+    private static final int GAP = 16;
+    private static final int GRID_WIDTH = CARD_W * COLUMNS + GAP * (COLUMNS - 1);
+    private static final int GRID_X = (Config.WIDTH - GRID_WIDTH) / 2;
+    private static final int GRID_Y = 94;
+    private static final int UPGRADE_Y = 510;
 
     private final Map<Skin, Button> skinButtons = new EnumMap<>(Skin.class);
     private final Button magnetBtn;
@@ -46,7 +48,7 @@ public class ShopScreen extends BaseScreen {
             b.setDisabledAction(() -> needMore(s.price));
             skinButtons.put(s, b);
         }
-        double uw = (CARD_W * 4 + GAP * 3 - GAP) / 2.0;
+        double uw = (GRID_WIDTH - GAP) / 2.0;
         magnetBtn = addButton(new Button(GRID_X + uw - 190, UPGRADE_Y + 42, 170, 46, "", new Color(80, 190, 90), this::buyMagnet));
         shieldBtn = addButton(new Button(GRID_X + uw + GAP + uw - 190, UPGRADE_Y + 42, 170, 46, "", new Color(80, 190, 90), this::buyShield));
         magnetBtn.setFontSize(20);
@@ -63,8 +65,8 @@ public class ShopScreen extends BaseScreen {
                 () -> game.setState(GameState.MENU)));
     }
 
-    private static double cardX(int i) { return GRID_X + (i % 4) * (CARD_W + GAP); }
-    private static double cardY(int i) { return GRID_Y + (i / 4) * (CARD_H + GAP); }
+    private static double cardX(int i) { return GRID_X + (i % COLUMNS) * (CARD_W + GAP); }
+    private static double cardY(int i) { return GRID_Y + (i / COLUMNS) * (CARD_H + GAP); }
 
     @Override
     public void onEnter() {
@@ -195,19 +197,14 @@ public class ShopScreen extends BaseScreen {
             g.draw(new RoundRectangle2D.Double(x - 3, y - 3, CARD_W + 6, CARD_H + 6, 34, 34));
         }
         double clap = Math.max(0, 1 - ((time + skin.ordinal() * 0.13) % 0.7) / 0.7 * 2.2);
-        Bird.draw(g, skin, x + CARD_W / 2.0 - 6, y + 60 + Math.sin(time * 3 + skin.ordinal()) * 4, 0,
-                clap, time + skin.ordinal(), 1.4, owned ? 1f : 0.85f, false);
+        Bird.draw(g, skin, x + CARD_W / 2.0 - 6, y + 51 + Math.sin(time * 3 + skin.ordinal()) * 3, 0,
+                clap, time + skin.ordinal(), 0.88, owned ? 1f : 0.85f, false);
         g.setFont(Draw.font(22));
-        Draw.textCentered(g, skin.displayName, x + CARD_W / 2.0, y + 110, Color.WHITE);
-        if (skin.effect != Skin.Effect.NONE) {
-            g.setFont(Draw.font(14));
-            String fx = skin.effect == Skin.Effect.RAINBOW ? "shifting colours" : skin.effect == Skin.Effect.GHOST ? "spooky glow" : "shiny";
-            Draw.textCentered(g, fx, x + CARD_W / 2.0, y + 132, new Color(200, 200, 255));
-        }
+        Draw.textCentered(g, skin.displayName, x + CARD_W / 2.0, y + 118, Color.WHITE);
     }
 
     private void renderUpgrades(Graphics2D g) {
-        double uw = (CARD_W * 4 + GAP * 3 - GAP) / 2.0;
+        double uw = (GRID_WIDTH - GAP) / 2.0;
         double h = 130;
         SaveData s = game.save();
 

@@ -10,17 +10,26 @@ import java.awt.Color;
 import java.awt.Composite;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.RadialGradientPaint;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
+import java.io.File;
+import java.io.IOException;
+import java.net.URL;
+import java.util.EnumMap;
+import java.util.Map;
+import javax.imageio.ImageIO;
 
 /**
  * The player: a round little bird that claps its wings together over its
  * head to fly. Holds the physics state and knows how to draw any skin.
  */
 public class Bird {
+    private static final Map<Skin, Image> SKIN_IMAGES = new EnumMap<>(Skin.class);
+    private static final Map<Skin, Boolean> MISSING_IMAGES = new EnumMap<>(Skin.class);
     private double x;
     private double y;
     private double vy;
@@ -114,20 +123,25 @@ public class Bird {
         Graphics2D g = (Graphics2D) g0.create();
         Composite oldComp = g.getComposite();
         float a = alpha;
-        if (skin.effect == Skin.Effect.GHOST) a *= 0.62f + 0.12f * (float) Math.sin(time * 4);
         if (a < 1f) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a));
 
-        g.translate(cx, cy + (skin.effect == Skin.Effect.GHOST ? Math.sin(time * 3) * 2 : 0));
+        g.translate(cx, cy);
         g.rotate(angle);
         g.scale(scale, scale);
         final double R = 24;
 
-        Color body = skin.body, wing = skin.wing;
-        if (skin.effect == Skin.Effect.RAINBOW) {
-            float hue = (float) ((time * 0.25) % 1.0);
-            body = Color.getHSBColor(hue, 0.6f, 1f);
-            wing = Color.getHSBColor((hue + 0.15f) % 1f, 0.7f, 0.85f);
+        Image skinImage = imageFor(skin);
+        if (skinImage != null) {
+            double width = R * 4.6;
+            double height = width * skinImage.getHeight(null) / skinImage.getWidth(null);
+            g.drawImage(skinImage, (int) Math.round(-width / 2), (int) Math.round(-height / 2),
+                    (int) Math.round(width), (int) Math.round(height), null);
+            g.setComposite(oldComp);
+            g.dispose();
+            return;
         }
+
+        Color body = skin.body, wing = skin.wing;
 
         // wing pose: rest = drooping back, clap = both wings raised and meeting overhead
         double flutter = Math.sin(time * 9) * 0.08;
@@ -205,19 +219,6 @@ public class Bird {
         // front wing
         drawWing(g, wing, -R * 0.2, R * 0.05, frontAngle, R);
 
-        // shine effect
-        if (skin.effect == Skin.Effect.SHINE) {
-            double phase = (time * 0.7) % 1.0;
-            if (phase < 0.35) {
-                double sx = -R + phase / 0.35 * R * 2;
-                g.setClip(bodyShape);
-                g.setPaint(new GradientPaint((float) (sx - 10), 0, new Color(255, 255, 255, 0),
-                        (float) sx, 0, new Color(255, 255, 255, 170), true));
-                g.fill(new Path2D.Double(new java.awt.geom.Rectangle2D.Double(sx - 10, -R, 20, R * 2)));
-                g.setClip(null);
-            }
-        }
-
         // clap burst: little impact lines where the wingtips meet
         if (showBurst && clap > 0.45 && clap < 0.95) {
             double k = (0.95 - clap) / 0.5;
@@ -234,6 +235,30 @@ public class Bird {
 
         g.setComposite(oldComp);
         g.dispose();
+    }
+
+    /** Loads a skin from either a local assets folder or the packaged JAR. */
+    private static Image imageFor(Skin skin) {
+        if (SKIN_IMAGES.containsKey(skin)) return SKIN_IMAGES.get(skin);
+        if (MISSING_IMAGES.containsKey(skin)) return null;
+        try {
+            File file = new File("assets", skin.assetFile);
+            Image image;
+            if (file.isFile()) {
+                image = ImageIO.read(file);
+            } else {
+                URL url = Bird.class.getResource("/assets/" + skin.assetFile);
+                image = url == null ? null : ImageIO.read(url);
+            }
+            if (image != null) {
+                SKIN_IMAGES.put(skin, image);
+                return image;
+            }
+        } catch (IOException ignored) {
+            // The procedural fallback below keeps the game playable without assets.
+        }
+        MISSING_IMAGES.put(skin, true);
+        return null;
     }
 
     /** Maps the decaying clap timer to a raise amount: quick swing up, slower settle. */
