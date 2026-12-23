@@ -10,3 +10,6 @@ ClappyBird.jar
 .classpath
 .project
 bin/
+
+# classes compiled in place (javac CB_StartMenu.java inside src)
+*.class

@@ -49,7 +49,8 @@ import java.util.Random;
  * {@code pipe_bottom.png}, {@code coin.png}, {@code coin.wav}, the three backgrounds and
  * {@code Gameover.jpg}); anything missing is drawn or synthesized instead. See
  * {@link Assets} for where files are looked up.</p>
-
+ *
+ * <p>The score is the number of pipes passed. The background changes at 20 and 40.</p>
  *
  * <p>Controls: SPACE flaps (or restarts after a game over), Q returns to the start menu.
  * Clapping your hands near the microphone also flaps (see {@link SoundCapture}).
@@ -187,9 +188,7 @@ public class FlappyBird implements ActionListener, KeyListener {
         resetGame();
         timer.start();
 
-        Thread listener = new Thread(soundCapture, "Clap detector");
-        listener.setDaemon(true); // never keeps the app alive on its own
-        listener.start();
+        soundCapture.start();
     }
 
     // ------------------------------------------------------------------ game state
@@ -287,10 +286,10 @@ public class FlappyBird implements ActionListener, KeyListener {
 
     /**
      * Called by {@link SoundCapture} from its own thread when the microphone hears a
-     * hand clap: flaps like SPACE. It never restarts after a game over, so clapping
-     * just as the bird crashes can't skip the game-over screen.
+     * hand clap (only claps count, despite the name): flaps like SPACE. It never restarts
+     * after a game over, so clapping just as the bird crashes can't skip the game-over screen.
      */
-    public void onClapDetected() {
+    public void onScreamDetected() {
         SwingUtilities.invokeLater(() -> {
             if (!closed && !gameOver) flap();
         });
@@ -447,12 +446,12 @@ public class FlappyBird implements ActionListener, KeyListener {
             g.fillRect(0, 0, w, h);
         }
         // The button has fixed bounds (700, 400, 150, 50), so the text is placed around it:
-        // title above, coin count and hint below, all centred horizontally.
+        // title above, score, coin count and hint below, all centred horizontally.
         Rectangle b = backButton.getBounds();
         g.setFont(new Font("Arial", Font.BOLD, 72));
         centered(g, "Game Over!", w, b.y - 40, Color.RED);
         g.setFont(new Font("Arial", Font.BOLD, 32));
-        centered(g, "Coins: " + coins.getCoins(), w, b.y + b.height + 50, Color.WHITE);
+        centered(g, "Score: " + pipesPassed + "   |   Coins: " + coins.getCoins(), w, b.y + b.height + 50, Color.WHITE);
         g.setFont(new Font("Arial", Font.PLAIN, 20));
         centered(g, "SPACE to play again   |   Q for menu", w, b.y + b.height + 95, new Color(230, 230, 230));
     }
