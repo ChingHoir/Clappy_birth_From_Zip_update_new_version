@@ -1,7 +1,6 @@
 package clappybird.core;
 
 import javax.swing.JFrame;
-import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import java.awt.Dimension;
 import java.awt.GraphicsDevice;
@@ -17,12 +16,14 @@ import java.awt.event.WindowEvent;
  * <p>When opened from the launcher ({@code clappybird.launcher.CB_StartMenu}) the window starts
  * on a given screen, and "back to menu" closes this window and runs a callback instead
  * of showing the built-in menu screen.</p>
+ *
+ * <p>Switching between full screen and a window disposes and re-shows this same frame, because
+ * a frame's decorations can only change while it is not displayable.</p>
  */
-public class GameWindow {
+public class GameWindow extends JFrame {
     private final GraphicsDevice device;
     private final GamePanel panel;
     private final Game game;
-    private JFrame frame;
     private final Runnable onReturnToMenu;
     private boolean fullScreen;
     private boolean closed;
@@ -38,15 +39,23 @@ public class GameWindow {
      *                       null to use the built-in menu screen instead
      */
     public GameWindow(boolean startFullScreen, GameState initial, Runnable onReturnToMenu) {
+        super(Config.TITLE);
         this.device = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
         this.onReturnToMenu = onReturnToMenu;
         this.game = new Game(this, initial);
         this.panel = new GamePanel(game);
         this.fullScreen = startFullScreen && game.save().isFullScreen();
+
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override public void windowClosing(WindowEvent e) { quit(); }
+        });
+        add(panel);
     }
 
+    /** Shows the window and starts the game loop. */
     public void start() {
-        buildFrame();
+        showInMode();
         panel.startLoop();
     }
 
@@ -58,7 +67,7 @@ public class GameWindow {
         fullScreen = !fullScreen;
         game.save().setFullScreen(fullScreen);
         game.save().save();
-        buildFrame();
+        showInMode();
     }
 
     /** True when an external menu (the launcher) should handle "back to menu". */
@@ -77,47 +86,41 @@ public class GameWindow {
         closed = true;
         panel.stopLoop();
         game.shutdown();
-        if (device.getFullScreenWindow() == frame) device.setFullScreenWindow(null);
-        if (frame != null) frame.dispose();
+        if (device.getFullScreenWindow() == this) device.setFullScreenWindow(null);
+        dispose();
     }
 
     public void quit() {
         game.shutdown();
         if (device.getFullScreenWindow() != null) device.setFullScreenWindow(null);
-        if (frame != null) frame.dispose();
+        dispose();
         System.exit(0);
     }
 
-    private void buildFrame() {
-        if (frame != null) {
-            if (device.getFullScreenWindow() == frame) device.setFullScreenWindow(null);
-            frame.remove(panel);
-            frame.dispose();
+    /** (Re)shows this frame full screen or as a normal window, per {@link #fullScreen}. */
+    private void showInMode() {
+        if (isDisplayable()) {
+            if (device.getFullScreenWindow() == this) device.setFullScreenWindow(null);
+            dispose(); // required before setUndecorated can change
         }
-        frame = new JFrame(Config.TITLE);
-        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-        frame.addWindowListener(new WindowAdapter() {
-            @Override public void windowClosing(WindowEvent e) { quit(); }
-        });
-        frame.add(panel);
-
         if (fullScreen) {
-            frame.setUndecorated(true);
-            frame.setResizable(false);
+            setUndecorated(true);
+            setResizable(false);
             if (device.isFullScreenSupported()) {
-                device.setFullScreenWindow(frame);
+                device.setFullScreenWindow(this);
             } else {
-                frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
-                frame.setVisible(true);
+                setExtendedState(JFrame.MAXIMIZED_BOTH);
+                setVisible(true);
             }
         } else {
-            frame.setUndecorated(false);
-            frame.setResizable(true);
+            setUndecorated(false);
+            setResizable(true);
+            setExtendedState(JFrame.NORMAL);
             panel.setPreferredSize(new Dimension(Config.WIDTH, Config.HEIGHT));
-            frame.pack();
-            frame.setMinimumSize(new Dimension(640, 400));
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
+            pack();
+            setMinimumSize(new Dimension(640, 400));
+            setLocationRelativeTo(null);
+            setVisible(true);
         }
         panel.requestFocusInWindow();
     }
