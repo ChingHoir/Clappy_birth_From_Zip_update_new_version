@@ -1,7 +1,7 @@
 package clappybird;
 
 import clappybird.core.GameWindow;
-import clappybird.launcher.StartMenu;
+import clappybird.launcher.CB_StartMenu;
 
 import javax.swing.SwingUtilities;
 
@@ -30,7 +30,7 @@ public final class Main {
             final boolean fullScreen = !windowed;
             SwingUtilities.invokeLater(() -> new GameWindow(fullScreen).start());
         } else {
-            StartMenu.main(args);
+            CB_StartMenu.main(args);
         }
     }
 }

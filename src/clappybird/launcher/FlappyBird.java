@@ -9,6 +9,6 @@ import clappybird.core.GameWindow;
  */
 public class FlappyBird {
     public FlappyBird() {
-        new GameWindow(StartMenu.startFullScreen(), GameState.PLAYING, StartMenu::initializeStartMenu).start();
+        new GameWindow(CB_StartMenu.startFullScreen(), GameState.PLAYING, CB_StartMenu::initializeStartMenu).start();
     }
 }

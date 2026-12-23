@@ -35,8 +35,8 @@ import java.net.URL;
  * Optional assets {@code bg.gif}, {@code bird2.gif} and {@code retro.wav} are used when
  * present; otherwise the bird is drawn procedurally and the music is synthesized.
  */
-public final class StartMenu {
-    private StartMenu() {}
+public final class CB_StartMenu {
+    private CB_StartMenu() {}
 
     private static final int BUTTON_W = 150;
     private static final int BUTTON_H = 50;
@@ -63,7 +63,7 @@ public final class StartMenu {
 
     public static void initializeStartMenu() {
         if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(StartMenu::initializeStartMenu);
+            SwingUtilities.invokeLater(CB_StartMenu::initializeStartMenu);
             return;
         }
         JFrame frame = new JFrame("Game Menu");
