@@ -52,7 +52,7 @@ import java.util.Random;
  * {@link Assets} for where files are looked up.</p>
  *
  * <p>Controls: SPACE flaps (or restarts after a game over), Q returns to the start menu.
- * A loud sound into the microphone also flaps (see {@link SoundCapture}).
+ * Clapping your hands near the microphone also flaps (see {@link SoundCapture}).
  * Each run waits for the first SPACE, so the bird cannot fall while the display is still
  * switching to full screen.</p>
  */
@@ -185,7 +185,7 @@ public class FlappyBird implements ActionListener, KeyListener {
         resetGame();
         timer.start();
 
-        Thread listener = new Thread(soundCapture, "Scream detector");
+        Thread listener = new Thread(soundCapture, "Clap detector");
         listener.setDaemon(true); // never keeps the app alive on its own
         listener.start();
     }
@@ -287,10 +287,10 @@ public class FlappyBird implements ActionListener, KeyListener {
 
     /**
      * Called by {@link SoundCapture} from its own thread when the microphone hears a
-     * scream: flaps like SPACE. It never restarts after a game over, so background noise
-     * can't skip the game-over screen.
+     * hand clap: flaps like SPACE. It never restarts after a game over, so clapping
+     * just as the bird crashes can't skip the game-over screen.
      */
-    public void onScreamDetected() {
+    public void onClapDetected() {
         SwingUtilities.invokeLater(() -> {
             if (!closed && !gameOver) flap();
         });
@@ -403,7 +403,7 @@ public class FlappyBird implements ActionListener, KeyListener {
 
         if (!started) {
             g.setFont(new Font("Arial", Font.BOLD, 36));
-            centered(g, "Press SPACE or scream to start", w, h / 2, Color.WHITE);
+            centered(g, "Press SPACE or clap to start", w, h / 2, Color.WHITE);
             g.setFont(new Font("Arial", Font.PLAIN, 20));
             centered(g, "SPACE = flap   |   Q = menu", w, h / 2 + 40, new Color(240, 240, 240));
         }
