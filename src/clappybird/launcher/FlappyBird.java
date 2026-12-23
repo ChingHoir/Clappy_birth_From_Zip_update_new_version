@@ -16,6 +16,7 @@ import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.WindowConstants;
 import java.awt.Color;
@@ -51,6 +52,7 @@ import java.util.Random;
  * {@link Assets} for where files are looked up.</p>
  *
  * <p>Controls: SPACE flaps (or restarts after a game over), Q returns to the start menu.
+ * Clapping your hands near the microphone also flaps (see {@link SoundCapture}).
  * Each run waits for the first SPACE, so the bird cannot fall while the display is still
  * switching to full screen.</p>
  */
@@ -122,6 +124,7 @@ public class FlappyBird implements ActionListener, KeyListener {
     private boolean started;   // false until the first flap, so nobody loses while the screen switches modes
     private boolean gameOver;
     private boolean closed;
+    private final SoundCapture soundCapture = new SoundCapture(this);
     private double time;   // seconds, for animations
     private double clap;   // wing-clap animation of the drawn bird, 1 -> 0
 
@@ -181,6 +184,10 @@ public class FlappyBird implements ActionListener, KeyListener {
         timer = new Timer(TICK_MS, this);
         resetGame();
         timer.start();
+
+        Thread listener = new Thread(soundCapture, "Clap detector");
+        listener.setDaemon(true); // never keeps the app alive on its own
+        listener.start();
     }
 
     // ------------------------------------------------------------------ game state
@@ -278,6 +285,17 @@ public class FlappyBird implements ActionListener, KeyListener {
         if (birdY < 0 || birdY > h - BIRD_SIZE) endGame();
     }
 
+    /**
+     * Called by {@link SoundCapture} from its own thread when the microphone hears a
+     * hand clap: flaps like SPACE. It never restarts after a game over, so clapping
+     * just as the bird crashes can't skip the game-over screen.
+     */
+    public void onClapDetected() {
+        SwingUtilities.invokeLater(() -> {
+            if (!closed && !gameOver) flap();
+        });
+    }
+
     private void endGame() {
         gameOver = true;
         backButton.setVisible(true);
@@ -294,6 +312,7 @@ public class FlappyBird implements ActionListener, KeyListener {
         if (closed) return;
         closed = true;
         timer.stop();
+        soundCapture.stop();
         if (coinSound != null) coinSound.close();
         if (device.getFullScreenWindow() == frame) device.setFullScreenWindow(null);
         frame.dispose();
@@ -384,7 +403,7 @@ public class FlappyBird implements ActionListener, KeyListener {
 
         if (!started) {
             g.setFont(new Font("Arial", Font.BOLD, 36));
-            centered(g, "Press SPACE to start", w, h / 2, Color.WHITE);
+            centered(g, "Press SPACE or clap to start", w, h / 2, Color.WHITE);
             g.setFont(new Font("Arial", Font.PLAIN, 20));
             centered(g, "SPACE = flap   |   Q = menu", w, h / 2 + 40, new Color(240, 240, 240));
         }
