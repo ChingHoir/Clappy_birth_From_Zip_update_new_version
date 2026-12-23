@@ -132,10 +132,17 @@ public class Bird {
 
         Image skinImage = imageFor(skin);
         if (skinImage != null) {
+            double flutter = 0.28 + 0.16 * Math.sin(time * 11.0);
+            double wingLift = Math.max(clapCurve(clap), flutter);
+            drawSpriteWing(g, skin, wingLift, false);
+            drawScarfTail(g, skin, time, wingLift);
             double width = R * 4.6;
             double height = width * skinImage.getHeight(null) / skinImage.getWidth(null);
             g.drawImage(skinImage, (int) Math.round(-width / 2), (int) Math.round(-height / 2),
                     (int) Math.round(width), (int) Math.round(height), null);
+            drawSpriteWing(g, skin, wingLift, true);
+            drawBlink(g, skin, time);
+            drawScarfKnot(g, skin, time);
             g.setComposite(oldComp);
             g.dispose();
             return;
@@ -235,6 +242,85 @@ public class Bird {
 
         g.setComposite(oldComp);
         g.dispose();
+    }
+
+    /** Adds a moving feather wing in front of and behind illustrated skin sprites. */
+    private static void drawSpriteWing(Graphics2D g0, Skin skin, double lift, boolean front) {
+        Graphics2D g = (Graphics2D) g0.create();
+        double pivotX = front ? -3 : -9;
+        double pivotY = front ? 2 : -1;
+        g.translate(pivotX, pivotY);
+        double sweep = front ? -0.15 - lift * 0.95 : 0.22 - lift * 1.12;
+        g.rotate(sweep);
+
+        Color feather = front ? skin.wing : Draw.darken(skin.wing, 0.22);
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, front ? 0.92f : 0.78f));
+        Path2D wing = new Path2D.Double();
+        wing.moveTo(-3, -5);
+        wing.curveTo(-20, -28, -43, -26, -48, -7);
+        wing.curveTo(-51, 6, -37, 16, -20, 13);
+        wing.curveTo(-12, 11, -5, 7, -1, 3);
+        wing.closePath();
+        g.setPaint(new GradientPaint(-24, -22, Draw.lighten(feather, 0.2), -24, 15, Draw.darken(feather, 0.16)));
+        g.fill(wing);
+        g.setColor(Draw.darken(feather, 0.45));
+        g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(wing);
+
+        // Three simple feather lines make the motion legible even at game scale.
+        g.setColor(Draw.withAlpha(Color.WHITE, 0.24));
+        g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int i = 0; i < 3; i++) {
+            double y = -9 + i * 8;
+            g.draw(new Line2D.Double(-10, y, -37 + i * 3, y - 5));
+        }
+        g.dispose();
+    }
+
+    /** A small cloth scarf that moves independently from the body while the bird flies. */
+    private static void drawScarfTail(Graphics2D g, Skin skin, double time, double lift) {
+        double wave = Math.sin(time * 9.0) * 5 + lift * 8;
+        Color cloth = scarfColor(skin);
+        Path2D tail = new Path2D.Double();
+        tail.moveTo(8, 10);
+        tail.curveTo(-8, 8, -20, 12 + wave, -38, 8 + wave * 0.55);
+        tail.lineTo(-29, 18 + wave * 0.65);
+        tail.curveTo(-14, 16, -4, 18, 10, 16);
+        tail.closePath();
+        g.setColor(Draw.darken(cloth, 0.16));
+        g.fill(tail);
+        g.setColor(Draw.darken(cloth, 0.5));
+        g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(tail);
+    }
+
+    private static void drawScarfKnot(Graphics2D g, Skin skin, double time) {
+        Color cloth = scarfColor(skin);
+        g.setColor(cloth);
+        g.fill(new java.awt.geom.RoundRectangle2D.Double(-5, 7, 29, 8, 5, 5));
+        g.setColor(Draw.darken(cloth, 0.45));
+        g.setStroke(new BasicStroke(1.5f));
+        g.draw(new java.awt.geom.RoundRectangle2D.Double(-5, 7, 29, 8, 5, 5));
+        g.setColor(Draw.lighten(cloth, 0.35));
+        g.fill(new Ellipse2D.Double(1, 8, 7, 7));
+        double knotBob = Math.sin(time * 8.0) * 1.5;
+        g.setColor(cloth);
+        g.fill(new Ellipse2D.Double(-8, 10 + knotBob, 10, 9));
+    }
+
+    /** A brief eyelid line; the illustrated sprite already contains its own eye. */
+    private static void drawBlink(Graphics2D g, Skin skin, double time) {
+        double phase = time % 3.4;
+        if (phase >= 0.11) return;
+        double ex = 18, ey = -9;
+        g.setColor(Draw.darken(skin.body, 0.5));
+        g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(new Line2D.Double(ex - 6, ey, ex + 6, ey));
+    }
+
+    private static Color scarfColor(Skin skin) {
+        float hue = (skin.ordinal() * 0.13f + 0.03f) % 1f;
+        return Color.getHSBColor(hue, 0.76f, 1f);
     }
 
     /** Loads a skin from either a local assets folder or the packaged JAR. */

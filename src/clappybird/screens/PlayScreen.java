@@ -41,6 +41,7 @@ public class PlayScreen extends BaseScreen {
     private double scorePulse;
     private boolean newBest;
     private boolean shieldQueued;
+    private boolean superReady;
     private boolean fallSoundPlayed;
     private double lastGapY = Config.HEIGHT * 0.42;
 
@@ -82,6 +83,7 @@ public class PlayScreen extends BaseScreen {
         flash = 0;
         newBest = false;
         fallSoundPlayed = false;
+        superReady = true;
         lastGapY = Config.HEIGHT * 0.42;
         shieldQueued = game.save().getShields() > 0;
         bird.setShield(shieldQueued);
@@ -150,6 +152,20 @@ public class PlayScreen extends BaseScreen {
                 new Color(255, 255, 255), 90, 0.25, 5);
     }
 
+    /** One free burst per run: fly safely through a pillar when the gap closes. */
+    private void activateSuperPass() {
+        if (phase != Phase.PLAYING || !superReady) return;
+        superReady = false;
+        bird.setInvulnerable(2.4);
+        bird.setVy(Math.min(bird.getVy(), -430));
+        game.sound().play(Sfx.WIN_SMALL, 0.85f, 1.2f);
+        flash = 0.65;
+        shake = 0.25;
+        particles.emit(ParticleSystem.Kind.CONFETTI, bird.getX(), bird.getY(), 36,
+                new Color(90, 235, 255), 390, 0.75, 9);
+        particles.text("SUPER PASS!", bird.getX(), bird.getY() - 56, new Color(120, 245, 255), 27);
+    }
+
     @Override
     public void mousePressed(int x, int y, int button) {
         if (button != MouseEvent.BUTTON1) return;
@@ -169,6 +185,9 @@ public class PlayScreen extends BaseScreen {
             case KeyEvent.VK_ENTER:
                 if (phase == Phase.GAME_OVER || phase == Phase.READY) action();
                 else if (phase == Phase.PAUSED) resume();
+                break;
+            case KeyEvent.VK_Q:
+                activateSuperPass();
                 break;
             case KeyEvent.VK_ESCAPE:
             case KeyEvent.VK_P:
@@ -435,6 +454,16 @@ public class PlayScreen extends BaseScreen {
             g.setFont(Draw.font(16));
             Draw.text(g, String.valueOf(mag), ix + 42, 72, Color.WHITE);
         }
+
+        Draw.panel(g, Config.WIDTH - 252, 94, 232, 48, new Color(40, 34, 70, 205));
+        g.setFont(Draw.font(19));
+        if (superReady) {
+            Draw.textCentered(g, "Q  SUPER PASS: READY", Config.WIDTH - 136, 112, new Color(120, 245, 255));
+        } else if (bird.isInvulnerable()) {
+            Draw.textCentered(g, "SUPER PASS: ACTIVE", Config.WIDTH - 136, 112, new Color(255, 240, 110));
+        } else {
+            Draw.textCentered(g, "SUPER PASS: USED", Config.WIDTH - 136, 112, new Color(180, 180, 205));
+        }
     }
 
     private void renderReady(Graphics2D g) {
@@ -447,7 +476,7 @@ public class PlayScreen extends BaseScreen {
         Draw.textCentered(g, "Click or press SPACE to clap your wings", Config.WIDTH / 2.0, 520,
                 Draw.withAlpha(Color.WHITE, a));
         g.setFont(Draw.font(20));
-        Draw.textCentered(g, "Esc / P = pause    M = mute    F11 = full screen", Config.WIDTH / 2.0, 565,
+        Draw.textCentered(g, "Q = Super Pass through a pillar    Esc / P = pause    M = mute", Config.WIDTH / 2.0, 565,
                 new Color(255, 255, 255, 200));
         if (shieldQueued) {
             Draw.textCentered(g, "A shield will protect you from one crash this run", Config.WIDTH / 2.0, 600,

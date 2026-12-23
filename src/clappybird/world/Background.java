@@ -26,8 +26,10 @@ public class Background {
     private static final int GROUND_TILE = 96;
 
     private final BufferedImage sky;
+    private final BufferedImage farMountains;
     private final BufferedImage mountains;
     private final BufferedImage hills;
+    private final BufferedImage forest;
     private final BufferedImage ground;
     private final BufferedImage[] cloudImages = new BufferedImage[3];
     private final double[][] clouds; // x, y, scale, speed, imageIndex
@@ -37,8 +39,10 @@ public class Background {
 
     public Background() {
         sky = makeSky();
+        farMountains = makeRidge(new Color(112, 126, 190), new Color(90, 102, 166), 345, 82, 2, 5, 5L);
         mountains = makeRidge(new Color(150, 120, 190), new Color(120, 96, 168), 300, 110, 3, 7, 11L);
         hills = makeRidge(new Color(96, 170, 120), new Color(70, 140, 100), 470, 60, 2, 5, 29L);
+        forest = makeForest();
         ground = makeGroundTile();
         Random r = new Random(7);
         for (int i = 0; i < cloudImages.length; i++) cloudImages[i] = makeCloud(r);
@@ -75,14 +79,23 @@ public class Background {
         g.setColor(new Color(255, 236, 170));
         g.fill(new Ellipse2D.Double(sx - 62, sy - 62, 124, 124));
 
+        // A subtle horizon mist keeps the scenery soft and pushes the play field forward.
+        g.setPaint(new GradientPaint(0, 300, new Color(255, 220, 210, 0), 0, Config.GROUND_Y,
+                new Color(255, 230, 220, 88)));
+        g.fillRect(0, 290, W, Config.GROUND_Y - 290);
+
         for (double[] c : clouds) {
             BufferedImage img = cloudImages[(int) c[4]];
             int cw = (int) (img.getWidth() * c[2]), ch = (int) (img.getHeight() * c[2]);
             g.drawImage(img, (int) c[0], (int) c[1], cw, ch, null);
         }
 
+        drawSkyBirds(g);
+        tile(g, farMountains, scroll * 0.055, 0);
         tile(g, mountains, scroll * 0.12, 0);
         tile(g, hills, scroll * 0.3, 0);
+        tile(g, forest, scroll * 0.46, 0);
+        drawFireflies(g);
     }
 
     public void renderGround(Graphics2D g) {
@@ -194,8 +207,67 @@ public class Background {
         g.setColor(new Color(150, 108, 66));
         g.fill(new Ellipse2D.Double(20, 52, 10, 6));
         g.fill(new Ellipse2D.Double(66, 70, 8, 5));
+        // Tiny flowers make the near ground feel less like a flat platform.
+        for (int x = 14; x < GROUND_TILE; x += 31) {
+            g.setColor(new Color(255, 235, 110));
+            g.fill(new Ellipse2D.Double(x - 3, 8, 6, 6));
+            g.fill(new Ellipse2D.Double(x + 1, 5, 6, 6));
+            g.fill(new Ellipse2D.Double(x + 4, 9, 6, 6));
+            g.setColor(new Color(245, 150, 80));
+            g.fill(new Ellipse2D.Double(x + 1, 9, 4, 4));
+        }
         g.dispose();
         return img;
+    }
+
+    /** A near silhouette layer of small trees, tiled like the mountain layers. */
+    private static BufferedImage makeForest() {
+        BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = smooth(img);
+        Random r = new Random(43);
+        int base = Config.GROUND_Y + 3;
+        g.setColor(new Color(38, 104, 76, 215));
+        g.fillRect(0, base - 18, W, H - base + 18);
+        for (int x = -24; x < W + 36; x += 28 + r.nextInt(20)) {
+            int height = 38 + r.nextInt(62);
+            int width = 22 + r.nextInt(20);
+            int trunk = Math.max(4, width / 5);
+            g.setColor(new Color(52, 92, 66, 225));
+            g.fillRoundRect(x + width / 2 - trunk / 2, base - height / 3, trunk, height / 3 + 20, 4, 4);
+            g.setColor(new Color(45, 124 + r.nextInt(25), 80, 235));
+            g.fill(new Ellipse2D.Double(x, base - height, width, height * 0.66));
+            g.fill(new Ellipse2D.Double(x - width * 0.18, base - height * 0.7, width * 0.9, height * 0.58));
+            g.fill(new Ellipse2D.Double(x + width * 0.3, base - height * 0.74, width * 0.85, height * 0.6));
+        }
+        g.dispose();
+        return img;
+    }
+
+    /** Small V-shaped birds move slowly through the high sky. */
+    private void drawSkyBirds(Graphics2D g) {
+        g.setColor(new Color(68, 70, 118, 155));
+        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int flock = 0; flock < 3; flock++) {
+            double baseX = ((W + 280) - (scroll * (0.025 + flock * 0.006) + flock * 420) % (W + 280));
+            double baseY = 90 + flock * 56 + Math.sin(time * 1.8 + flock) * 7;
+            for (int i = 0; i < 4; i++) {
+                double x = baseX + i * 17;
+                double y = baseY + Math.abs(i - 1.5) * 8;
+                g.draw(new java.awt.geom.QuadCurve2D.Double(x - 7, y, x, y - 5, x + 7, y));
+            }
+        }
+        g.setStroke(new BasicStroke(1f));
+    }
+
+    /** Warm motes at the treeline add subtle motion without distracting from pipes. */
+    private void drawFireflies(Graphics2D g) {
+        for (int i = 0; i < 18; i++) {
+            double x = (i * 137 + scroll * 0.18) % (W + 80) - 40;
+            double y = Config.GROUND_Y - 35 - (i % 5) * 16 + Math.sin(time * 2.4 + i) * 7;
+            float a = (float) (0.18 + 0.18 * (Math.sin(time * 4 + i * 1.7) + 1) / 2);
+            g.setColor(Draw.withAlpha(new Color(255, 238, 130), a));
+            g.fill(new Ellipse2D.Double(x - 2, y - 2, 4, 4));
+        }
     }
 
     private static BufferedImage makeCloud(Random r) {

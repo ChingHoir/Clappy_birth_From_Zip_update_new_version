@@ -1,18 +1,53 @@
-# Clappy Bird
+<div align="center">
 
-> A one-button arcade flyer built with plain Java - clap, dodge, collect, and chase a new high score.
+<img src="assets/neon-falcon.png" alt="Neon Falcon, a Clappy Bird skin" width="230" />
 
-**Java 17+** | **Swing** | **Java Sound** | **Zero external dependencies**
+# CLAPPY BIRD
 
-Clappy Bird takes the familiar tap-to-fly challenge and gives it a little more to play for. Thread through shifting sandstone pillars, collect coins, unlock new bird skins, upgrade your coin magnet, and try your luck at the Lucky Feather Casino.
+### Clap your wings. Dodge the pillars. Get rich.
 
-## Play it
+[![Java](https://img.shields.io/badge/JAVA-17%2B-ff8a3d?style=for-the-badge&logo=openjdk&logoColor=white)](#-start-playing)
+[![Game](https://img.shields.io/badge/ARCADE-FLYER-43b581?style=for-the-badge)](#-play-the-game)
+[![UI](https://img.shields.io/badge/BUILT%20WITH-SWING-4f8ef7?style=for-the-badge)](#-under-the-hood)
+[![Dependencies](https://img.shields.io/badge/DEPENDENCIES-NONE-2dbb78?style=for-the-badge)](#-start-playing)
 
-### Requirements
+**A one-button Java arcade game with collectible skins, upgrades, and a casino.**
 
-- JDK 17 or newer
+</div>
 
-### Build and launch
+<table>
+  <tr>
+    <td align="center" width="25%"><a href="#-play-the-game"><strong>&#127918;<br>PLAY</strong></a><br><sub>Fly between pillars</sub></td>
+    <td align="center" width="25%"><a href="#-skin-shop"><strong>&#128717;<br>SHOP</strong></a><br><sub>Unlock 10 skins</sub></td>
+    <td align="center" width="25%"><a href="#-lucky-feather-casino"><strong>&#127922;<br>CASINO</strong></a><br><sub>Risk your coins</sub></td>
+    <td align="center" width="25%"><a href="#-start-playing"><strong>&#128640;<br>START</strong></a><br><sub>Build and launch</sub></td>
+  </tr>
+</table>
+
+---
+
+## &#127775; Your mission
+
+Stay airborne, take the gap, collect every coin you can, and beat your best score. Every run earns progress: use it to unlock illustrated birds, improve your coin magnet, carry a Crash Shield, or gamble at the **Lucky Feather Casino**.
+
+> **One button. One more run. One very determined bird.**
+
+## &#128247; Game preview
+
+<table>
+  <tr>
+    <td width="50%" align="center"><strong>&#127968; Start menu</strong><br><img src="assets/readme/menu.png" alt="Clappy Bird start menu" width="100%" /></td>
+    <td width="50%" align="center"><strong>&#128038; Arcade flight</strong><br><img src="assets/readme/play.png" alt="Neon Falcon flying toward sandstone pillars" width="100%" /></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><strong>&#128717; Skin shop</strong><br><img src="assets/readme/shop.png" alt="Shop with ten illustrated bird skins" width="100%" /></td>
+    <td width="50%" align="center"><strong>&#127922; Lucky Feather Casino</strong><br><img src="assets/readme/casino.png" alt="Three-reel Lucky Feather Casino screen" width="100%" /></td>
+  </tr>
+</table>
+
+## &#128640; Start playing
+
+> **You need:** JDK 17 or newer. That is all - there are no packages to install.
 
 ```sh
 # Windows
@@ -21,79 +56,120 @@ build.bat
 # macOS / Linux
 ./build.sh
 
-# Launch the start menu (full screen game by default)
+# Launch the game
 java -jar ClappyBird.jar
+```
 
-# Launch games in a window
+<details>
+<summary><strong>Launch options</strong></summary>
+
+```sh
+# Start game windows in windowed mode
 java -jar ClappyBird.jar --windowed
 
 # Skip the launcher and open the all-in-one game window
 java -jar ClappyBird.jar --no-launcher
 ```
 
-On Windows, `run.bat` will build the project if needed and then start the game.
+On Windows, `run.bat` will build the game when needed, then launch it.
 
-## Controls
+</details>
 
-| Input | Action |
+## &#127918; Play the game
+
+| Control | Action |
 | :-- | :-- |
-| **Left click**, **Space**, **W**, **Up Arrow** | Clap / fly upward / begin a run |
-| **Esc** or **P** | Pause or resume; return from menus |
-| **M** | Mute or unmute |
-| **F11** | Toggle full screen |
-| **Casino:** **Space**, **Left/Right**, **D** | Spin or collect winnings; change bet; double down |
+| `Left click` / `Space` / `W` / `Up Arrow` | **Clap** - fly upward or start a run |
+| `Q` | **Super Pass** - one safe burst through pillars per run |
+| `Esc` / `P` | Pause or resume; return from menus |
+| `M` | Mute or unmute |
+| `F11` | Toggle full screen |
 
-## What's inside
+### &#9889; Super Pass
 
-| Area | Details |
+Every run includes one emergency escape. Press `Q` to become invulnerable briefly and pass cleanly through an obstacle. The HUD tells you when it is **READY**, **ACTIVE**, or **USED**.
+
+## &#128717; Skin shop
+
+Your coins unlock ten original illustrated birds. Each skin is visible in the shop and included in the packaged game.
+
+| &#128142; Neon Falcon | &#128293; Ember Phoenix | &#10052; Frostbite Owl | &#129302; Cyber Raven | &#127807; Jungle Parrot |
+| :-- | :-- | :-- | :-- | :-- |
+| &#128081; Royal Peacock | &#127852; Bubblegum Flamingo | &#9728; Solar Eagle | &#127769; Shadow Batbird | &#127756; Galaxy Comet |
+
+<table>
+  <tr>
+    <td align="center" width="33%"><strong>&#129522; Coin Magnet</strong><br><sub>Three upgrade levels pull in nearby coins.</sub></td>
+    <td align="center" width="33%"><strong>&#128737; Crash Shield</strong><br><sub>Survive one crash on your next run.</sub></td>
+    <td align="center" width="33%"><strong>&#127942; High score</strong><br><sub>Ranks, milestones, confetti, and a reason to fly again.</sub></td>
+  </tr>
+</table>
+
+## &#127922; Lucky Feather Casino
+
+Turn flight coins into a bigger stack with a three-reel slot machine. Choose a bet from **1 to 100**, pull the lever, then take your winnings or press your luck with **double-or-nothing**.
+
+| Casino control | Action |
 | :-- | :-- |
-| **Arcade flight** | Responsive flap physics, increasing speed, narrowing gaps, moving pillars, ranks, screen shake, and crash feathers. |
-| **Coins and upgrades** | Collect coins in and between gaps; buy eight bird skins, a three-level Coin Magnet, and one-use Crash Shields. |
-| **Lucky Feather Casino** | A weighted three-reel slot machine with bets from 1-100, a lever, chase lights, and a double-or-nothing coin flip. |
-| **Synthesized sound** | Wings, coins, crashes, reels, and fanfares are generated and mixed in software - no sound pack required. |
-| **Persistent progress** | Your best score, coins, statistics, unlocks, and settings are saved locally. |
+| `Space` / `Enter` | Spin or keep winnings |
+| `Left` / `Right` | Change bet |
+| `D` | Double or nothing after a win |
 
-## Optional launcher assets
+## &#128190; Your progress
 
-The game works without any extra files. If present in the working directory, `assets/`, or on the `/assets/` classpath, these files customize the launcher:
+<table>
+  <tr>
+    <td align="center" width="25%"><strong>&#129689;<br>BEST SCORE</strong><br><sub>Your highest flight.</sub></td>
+    <td align="center" width="25%"><strong>&#129689;<br>COINS</strong><br><sub>Spend them in shop or casino.</sub></td>
+    <td align="center" width="25%"><strong>&#128274;<br>UNLOCKS</strong><br><sub>Skins and upgrades stay yours.</sub></td>
+    <td align="center" width="25%"><strong>&#9881;<br>SETTINGS</strong><br><sub>Sound and display preferences.</sub></td>
+  </tr>
+</table>
 
-| File | Purpose | Fallback |
-| :-- | :-- | :-- |
-| `bg.gif` | Menu background | Blue gradient |
-| `bird2.gif` | Bird beside the title | Animated selected skin |
-| `retro.wav` | Looping menu music | Built-in chiptune loop |
-
-## Save data
-
-Progress is stored at:
+Everything is saved locally at:
 
 ```text
 ~/.clappybird/save.properties
 ```
 
-Delete that file to reset local progress.
+Delete that file if you want to start fresh.
 
-## Project layout
+## &#128295; Under the hood
 
 ```text
 src/clappybird/
 |-- Main.java          application entry point
-|-- audio/             software mixer, effects, and fallback music
+|-- audio/             synthesized music, effects, and software mixer
 |-- casino/            reel, symbol, and slot-machine logic
 |-- core/              game loop, window, input, state, and configuration
-|-- data/              saved progress and bird skins
-|-- launcher/          Swing start menu and optional asset loading
+|-- data/              save data and bird skins
+|-- launcher/          Swing launcher and optional asset loading
 |-- screens/           menu, play, shop, and casino screens
 |-- ui/                reusable buttons and drawing helpers
 `-- world/             bird, pillars, coins, backdrop, and particles
 ```
 
-The game uses a fixed 1280 x 720 virtual canvas, scaled and letterboxed to fit the display. `core.Game` owns screen switching and shared services; screens compose the world, casino, data, audio, and UI layers.
+The game renders to a **1280 x 720** virtual canvas and scales to fit the display. It uses plain **Swing** and **Java Sound** with no external dependencies.
 
-## Development
+<details>
+<summary><strong>Optional launcher assets</strong></summary>
 
-No package manager or dependency install is needed. The build scripts compile every Java source file with `javac --release 17`, then package `ClappyBird.jar` with `clappybird.Main` as the entry point.
+Add any of these to the project root, `assets/`, or the `/assets/` classpath to customize the launcher. The game works without them.
+
+| File | Used for | Without it |
+| :-- | :-- | :-- |
+| `bg.gif` | Menu background | Blue gradient |
+| `bird2.gif` | Bird beside the title | Animated selected skin |
+| `retro.wav` | Looping menu music | Built-in chiptune loop |
+
+</details>
 
 ---
 
-Fly smart. Spend wisely. Don't hit the pillars.
+<div align="center">
+
+### Fly smart. Spend wisely. Don't hit the pillars.
+
+<sub>Built with Java, feathers, and questionable casino decisions.</sub>
+
+</div>
