@@ -3,7 +3,6 @@ package clappybird.launcher;
 import clappybird.audio.Sfx;
 import clappybird.audio.SoundSynth;
 import clappybird.data.CoinManager;
-import clappybird.ui.Draw;
 import clappybird.world.Bird;
 
 import javax.sound.sampled.AudioFormat;
@@ -50,6 +49,7 @@ import java.util.Random;
  * {@code pipe_bottom.png}, {@code coin.png}, {@code coin.wav}, the three backgrounds and
  * {@code Gameover.jpg}); anything missing is drawn or synthesized instead. See
  * {@link Assets} for where files are looked up.</p>
+
  *
  * <p>Controls: SPACE flaps (or restarts after a game over), Q returns to the start menu.
  * Clapping your hands near the microphone also flaps (see {@link SoundCapture}).
@@ -73,26 +73,27 @@ public class FlappyBird implements ActionListener, KeyListener {
     private static final int PIPE_PAIRS = 5;
     private static final int PIPE_SPACING = 400;
     private static final int FIRST_PIPE_X = 800;
-    private static final int PIPE_SPEED = 5;   // px per tick (the spec leaves this open)
 
     // coins
-    private static final int COIN_SIZE = 50;
     private static final double COIN_CHANCE = 0.5;
 
-    /** One top pipe and one bottom pipe sharing a gap. */
+    /** One top pipe and one bottom pipe sharing a gap, and maybe a coin in it. */
     private static final class PipePair {
-        int x;
-        int topHeight;
+        final Pipe top;
+        final Pipe bottom;
+        Coin coin; // null when there is none, or it was collected
         boolean passed;
-        Rectangle coin; // null when there is none, or it was collected
 
-        Rectangle top() {
-            return new Rectangle(x, 0, PIPE_WIDTH, topHeight);
+        PipePair(Pipe top, Pipe bottom, Coin coin) {
+            this.top = top;
+            this.bottom = bottom;
+            this.coin = coin;
         }
 
-        Rectangle bottom(int panelHeight) {
-            int y = topHeight + GAP;
-            return new Rectangle(x, y, PIPE_WIDTH, Math.max(0, panelHeight - y));
+        void move() {
+            top.move();
+            bottom.move();
+            if (coin != null) coin.move();
         }
     }
 
@@ -103,6 +104,7 @@ public class FlappyBird implements ActionListener, KeyListener {
     private final JMenuItem restartItem;
     private final JMenuItem exitItem;
     private final Timer timer;
+    private final CoinManager coins = CoinManager.getInstance();
     private final Random rng = new Random();
 
     private final Image birdImage = Assets.image("bird2.png");
@@ -129,7 +131,7 @@ public class FlappyBird implements ActionListener, KeyListener {
     private double clap;   // wing-clap animation of the drawn bird, 1 -> 0
 
     public FlappyBird() {
-        CoinManager.load();
+        coins.reload(); // the shop or casino may have changed the balance since last time
         device = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
 
         frame = new JFrame("Clappy Bird");
@@ -200,26 +202,25 @@ public class FlappyBird implements ActionListener, KeyListener {
         started = false;
         clap = 0;
         pipes.clear();
-        for (int i = 0; i < PIPE_PAIRS; i++) {
-            PipePair p = new PipePair();
-            placePipe(p, FIRST_PIPE_X + i * PIPE_SPACING);
-            pipes.add(p);
-        }
+        for (int i = 0; i < PIPE_PAIRS; i++) pipes.add(newPair(FIRST_PIPE_X + i * PIPE_SPACING));
         backButton.setVisible(false);
         panel.requestFocusInWindow();
         panel.repaint();
     }
 
-    /** Gives a pipe pair a new x, a random height and (half the time) a coin in its gap. */
-    private void placePipe(PipePair p, int x) {
+    /** A pipe pair at x with a random height and, half the time, a coin centred in its gap. */
+    private PipePair newPair(int x) {
         // 200-500 as specified; on short screens the top is capped so the gap stays visible
-        int maxHeight = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, panelHeight() - GAP - 50));
-        p.x = x;
-        p.topHeight = MIN_HEIGHT + rng.nextInt(maxHeight - MIN_HEIGHT + 1);
-        p.passed = false;
-        p.coin = rng.nextDouble() < COIN_CHANCE
-                ? new Rectangle(x + (PIPE_WIDTH - COIN_SIZE) / 2, p.topHeight + (GAP - COIN_SIZE) / 2, COIN_SIZE, COIN_SIZE)
+        int h = panelHeight();
+        int maxHeight = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, h - GAP - 50));
+        int topHeight = MIN_HEIGHT + rng.nextInt(maxHeight - MIN_HEIGHT + 1);
+        int bottomY = topHeight + GAP;
+        Pipe top = new Pipe(x, 0, PIPE_WIDTH, topHeight, pipeTopImage);
+        Pipe bottom = new Pipe(x, bottomY, PIPE_WIDTH, h - bottomY, pipeBottomImage);
+        Coin coin = rng.nextDouble() < COIN_CHANCE
+                ? new Coin(x + (PIPE_WIDTH - Coin.SIZE) / 2, topHeight + (GAP - Coin.SIZE) / 2, coinImage)
                 : null;
+        return new PipePair(top, bottom, coin);
     }
 
     private int panelHeight() {
@@ -254,35 +255,34 @@ public class FlappyBird implements ActionListener, KeyListener {
         velocity += GRAVITY;
 
         Rectangle bird = birdBounds();
-        int h = panelHeight();
         int rightmost = Integer.MIN_VALUE;
         for (PipePair p : pipes) {
-            p.x -= PIPE_SPEED;
-            if (p.coin != null) p.coin.x -= PIPE_SPEED;
-            rightmost = Math.max(rightmost, p.x);
+            p.move();
+            rightmost = Math.max(rightmost, p.top.getX());
         }
         for (PipePair p : pipes) {
-            if (!p.passed && p.x + PIPE_WIDTH < BIRD_X) {
+            if (!p.passed && p.top.getX() + p.top.getWidth() < BIRD_X) {
                 p.passed = true;
                 pipesPassed++;
             }
-            if (p.coin != null && bird.intersects(p.coin)) {
+            if (p.coin != null && p.coin.collidesWith(bird)) {
                 p.coin = null;
-                CoinManager.increment();
+                coins.addCoins(1);
                 playCoinSound();
             }
-            if (!p.passed && (bird.intersects(p.top()) || bird.intersects(p.bottom(h)))) {
+            if (!p.passed && (p.top.collidesWith(bird) || p.bottom.collidesWith(bird))) {
                 endGame();
                 return;
             }
         }
-        for (PipePair p : pipes) {
-            if (p.x + PIPE_WIDTH < 0) {
-                placePipe(p, rightmost + PIPE_SPACING);
-                rightmost = p.x;
+        for (int i = 0; i < pipes.size(); i++) {
+            if (pipes.get(i).top.isOffScreen()) {
+                PipePair fresh = newPair(rightmost + PIPE_SPACING);
+                pipes.set(i, fresh);
+                rightmost = fresh.top.getX();
             }
         }
-        if (birdY < 0 || birdY > h - BIRD_SIZE) endGame();
+        if (birdY < 0 || birdY > panelHeight() - BIRD_SIZE) endGame();
     }
 
     /**
@@ -378,7 +378,7 @@ public class FlappyBird implements ActionListener, KeyListener {
 
     /** Restarts the coin sound from the beginning, even if it is still playing. */
     private void playCoinSound() {
-        if (coinSound == null || !CoinManager.isSoundOn()) return;
+        if (coinSound == null || !coins.isSoundOn()) return;
         coinSound.stop();
         coinSound.setFramePosition(0);
         coinSound.start();
@@ -393,13 +393,16 @@ public class FlappyBird implements ActionListener, KeyListener {
         int w = panel.getWidth(), h = panel.getHeight();
 
         drawBackground(g, w, h);
-        for (PipePair p : pipes) drawPipes(g, p, h);
-        for (PipePair p : pipes) if (p.coin != null) drawCoin(g, p.coin);
+        for (PipePair p : pipes) {
+            p.top.draw(g);
+            p.bottom.draw(g);
+        }
+        for (PipePair p : pipes) if (p.coin != null) p.coin.draw(g);
         drawBird(g);
 
         g.setFont(new Font("Arial", Font.BOLD, 28));
         g.setColor(Color.BLACK);
-        g.drawString("Coins: " + CoinManager.getCoins(), 20, 40);
+        g.drawString("Coins: " + coins.getCoins(), 20, 40);
 
         if (!started) {
             g.setFont(new Font("Arial", Font.BOLD, 36));
@@ -426,43 +429,12 @@ public class FlappyBird implements ActionListener, KeyListener {
         g.fillRect(0, 0, w, h);
     }
 
-    private void drawPipes(Graphics2D g, PipePair p, int h) {
-        Rectangle top = p.top(), bottom = p.bottom(h);
-        if (pipeTopImage != null) g.drawImage(pipeTopImage, top.x, top.y, top.width, top.height, panel);
-        else drawColumn(g, top, false);
-        if (pipeBottomImage != null) g.drawImage(pipeBottomImage, bottom.x, bottom.y, bottom.width, bottom.height, panel);
-        else drawColumn(g, bottom, true);
-    }
-
-    /** Fallback pipe: a sandstone column with a cap on the edge facing the gap. */
-    private static void drawColumn(Graphics2D g, Rectangle r, boolean capOnTop) {
-        if (r.height <= 0) return;
-        g.setPaint(new GradientPaint(r.x, 0, new Color(240, 204, 150), r.x + r.width, 0, new Color(160, 112, 66)));
-        g.fill(r);
-        g.setColor(new Color(120, 80, 44));
-        g.drawRect(r.x, r.y, r.width, r.height);
-        int capH = 30;
-        int capY = capOnTop ? r.y : r.y + r.height - capH;
-        g.setPaint(new GradientPaint(r.x, 0, new Color(250, 220, 170), r.x + r.width, 0, new Color(176, 124, 74)));
-        g.fillRoundRect(r.x - 6, capY, r.width + 12, capH, 10, 10);
-        g.setColor(new Color(120, 80, 44));
-        g.drawRoundRect(r.x - 6, capY, r.width + 12, capH, 10, 10);
-    }
-
-    private void drawCoin(Graphics2D g, Rectangle c) {
-        if (coinImage != null) {
-            g.drawImage(coinImage, c.x, c.y, c.width, c.height, panel);
-        } else {
-            Draw.coin(g, c.getCenterX(), c.getCenterY(), c.width / 2.0, Math.cos(time * 5));
-        }
-    }
-
     private void drawBird(Graphics2D g) {
         if (birdImage != null) {
             g.drawImage(birdImage, BIRD_X, birdY, BIRD_SIZE, BIRD_SIZE, panel);
         } else {
             double angle = Math.max(-0.4, Math.min(1.2, velocity * 0.06));
-            Bird.draw(g, CoinManager.selectedSkin(), BIRD_X + BIRD_SIZE / 2.0, birdY + BIRD_SIZE / 2.0,
+            Bird.draw(g, coins.selectedSkin(), BIRD_X + BIRD_SIZE / 2.0, birdY + BIRD_SIZE / 2.0,
                     angle, clap, time, 1.4, 1f);
         }
     }
@@ -480,7 +452,7 @@ public class FlappyBird implements ActionListener, KeyListener {
         g.setFont(new Font("Arial", Font.BOLD, 72));
         centered(g, "Game Over!", w, b.y - 40, Color.RED);
         g.setFont(new Font("Arial", Font.BOLD, 32));
-        centered(g, "Coins: " + CoinManager.getCoins(), w, b.y + b.height + 50, Color.WHITE);
+        centered(g, "Coins: " + coins.getCoins(), w, b.y + b.height + 50, Color.WHITE);
         g.setFont(new Font("Arial", Font.PLAIN, 20));
         centered(g, "SPACE to play again   |   Q for menu", w, b.y + b.height + 95, new Color(230, 230, 230));
     }
