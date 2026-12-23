@@ -14,7 +14,7 @@ import java.awt.event.WindowEvent;
  * device supports it, otherwise a borderless maximized window, and can
  * switch to a normal resizable window (F11 toggles).
  *
- * <p>When opened from the launcher ({@code clappybird.launcher.StartMenu}) the window starts
+ * <p>When opened from the launcher ({@code clappybird.launcher.CB_StartMenu}) the window starts
  * on a given screen, and "back to menu" closes this window and runs a callback instead
  * of showing the built-in menu screen.</p>
  */

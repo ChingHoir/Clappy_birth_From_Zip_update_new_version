@@ -25,8 +25,8 @@ public class SaveData {
     private int shields;
     private boolean soundOn = true;
     private boolean fullScreen = true;
-    private Skin selectedSkin = Skin.ROBIN;
-    private final Set<Skin> owned = EnumSet.of(Skin.ROBIN);
+    private Skin selectedSkin = Skin.NEON_FALCON;
+    private final Set<Skin> owned = EnumSet.of(Skin.NEON_FALCON);
 
     public SaveData() {
         file = Paths.get(System.getProperty("user.home"), ".clappybird", "save.properties");
@@ -52,12 +52,12 @@ public class SaveData {
         soundOn = Boolean.parseBoolean(p.getProperty("soundOn", "true"));
         fullScreen = Boolean.parseBoolean(p.getProperty("fullScreen", "true"));
         owned.clear();
-        owned.add(Skin.ROBIN);
-        for (String s : p.getProperty("ownedSkins", "ROBIN").split(",")) {
+        owned.add(Skin.NEON_FALCON);
+        for (String s : p.getProperty("ownedSkins", "NEON_FALCON").split(",")) {
             if (!s.isBlank()) owned.add(Skin.byName(s.trim()));
         }
-        selectedSkin = Skin.byName(p.getProperty("selectedSkin", "ROBIN"));
-        if (!owned.contains(selectedSkin)) selectedSkin = Skin.ROBIN;
+        selectedSkin = Skin.byName(p.getProperty("selectedSkin", "NEON_FALCON"));
+        if (!owned.contains(selectedSkin)) selectedSkin = Skin.NEON_FALCON;
     }
 
     private static int intOf(Properties p, String key, int def) {

@@ -12,6 +12,6 @@ import clappybird.core.GameWindow;
  */
 public class casino {
     public casino() {
-        new GameWindow(StartMenu.startFullScreen(), GameState.CASINO, StartMenu::initializeStartMenu).start();
+        new GameWindow(CB_StartMenu.startFullScreen(), GameState.CASINO, CB_StartMenu::initializeStartMenu).start();
     }
 }

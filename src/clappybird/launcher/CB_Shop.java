@@ -12,7 +12,7 @@ import javax.swing.JFrame;
  */
 public class CB_Shop {
     public CB_Shop(JFrame menuFrame) {
-        new GameWindow(StartMenu.startFullScreen(), GameState.SHOP, () -> {
+        new GameWindow(CB_StartMenu.startFullScreen(), GameState.SHOP, () -> {
             menuFrame.setVisible(true);
             menuFrame.toFront();
         }).start();
