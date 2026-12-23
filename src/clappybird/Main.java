@@ -1,10 +1,18 @@
 package clappybird;
 
 import clappybird.core.GameWindow;
+import clappybird.launcher.StartMenu;
 
 import javax.swing.SwingUtilities;
 
-/** Entry point. Starts the game on the Swing event thread. */
+/**
+ * Entry point. Opens the start menu ("Game Menu" window) by default.
+ *
+ * <pre>
+ *   --windowed     open game windows in a window instead of full screen
+ *   --no-launcher  skip the start menu and open the all-in-one game window
+ * </pre>
+ */
 public final class Main {
     private Main() {}
 
@@ -13,10 +21,16 @@ public final class Main {
         System.setProperty("sun.java2d.d3d", "true");
         System.setProperty("sun.java2d.opengl", "false");
         boolean windowed = false;
+        boolean noLauncher = false;
         for (String a : args) {
             if (a.equalsIgnoreCase("--windowed") || a.equalsIgnoreCase("-w")) windowed = true;
+            if (a.equalsIgnoreCase("--no-launcher")) noLauncher = true;
         }
-        final boolean startWindowed = windowed;
-        SwingUtilities.invokeLater(() -> new GameWindow(!startWindowed).start());
+        if (noLauncher) {
+            final boolean fullScreen = !windowed;
+            SwingUtilities.invokeLater(() -> new GameWindow(fullScreen).start());
+        } else {
+            StartMenu.main(args);
+        }
     }
 }
