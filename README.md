@@ -13,6 +13,8 @@
 
 **A one-button Java arcade game with collectible skins, upgrades, and a casino.**
 
+<sub>Want a browser build for phones? See the [mobile web edition](mobile/README.md).</sub>
+
 </div>
 
 <table>

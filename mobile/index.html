@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101738">
+  <meta name="description" content="Clappy Bird — a landscape touch arcade game.">
+  <title>Clappy Bird</title>
+  <link rel="icon" href="assets/neon-falcon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell" aria-label="Clappy Bird game">
+    <canvas id="game" width="1280" height="720" aria-label="Clappy Bird game canvas"></canvas>
+
+    <button id="fire-button" class="power fire-button" type="button" aria-label="Shoot fire">🔥<span id="fire-count">2</span></button>
+    <button id="super-button" class="power super-button" type="button" aria-label="Use Super Pass">SUPER</button>
+    <button id="pause-button" class="pause-button" type="button" aria-label="Pause" hidden>II</button>
+
+    <section id="menu" class="screen menu-screen">
+      <p class="wallet">● <b data-coins>0</b></p>
+      <h1>CLAPPY <span>BIRD</span></h1>
+      <p class="tagline">Clap your wings. Dodge the pillars. Get rich.</p>
+      <div class="menu-row">
+        <div class="hero"><canvas id="hero-image" width="620" height="600"></canvas><p id="skin-name">Neon Falcon</p></div>
+        <div class="menu-actions">
+          <button id="play-button" class="button green big" type="button">PLAY</button>
+          <button id="shop-button" class="button orange" type="button">Shop</button>
+          <button id="casino-button" class="button pink" type="button">Casino</button>
+          <div class="pair">
+            <button id="sound-button" class="button blue small" type="button">Sound: On</button>
+            <button id="fullscreen-button" class="button blue small" type="button">Full Screen</button>
+          </div>
+          <button id="mic-button" class="button blue small" type="button" aria-pressed="true">🎤 Clap control: ON</button>
+          <p id="mic-status" class="mic-status" role="status"></p>
+        </div>
+        <dl class="panel stats">
+          <div class="stats-title">Stats</div>
+          <div><dt>Best score</dt><dd id="stat-best">0</dd></div>
+          <div><dt>Games</dt><dd id="stat-games">0</dd></div>
+          <div><dt>Coins earned</dt><dd id="stat-earned">0</dd></div>
+          <div><dt>Top jackpot</dt><dd id="stat-jackpot">0</dd></div>
+        </dl>
+      </div>
+      <p class="keys">Clap, tap or SPACE to fly | Q super | F fire | P pause | S shop | C casino | M mute</p>
+    </section>
+
+    <section id="shop" class="screen dim" hidden aria-label="Shop">
+      <p class="wallet">● <b data-coins>0</b></p>
+      <div class="shop-head"><h2>Shop</h2><button id="bird-tab" class="button blue small tab" type="button" aria-pressed="true">🐦 Birds</button><button id="pipe-tab" class="button blue small tab" type="button" aria-pressed="false">🏛️ Pipes</button></div>
+      <button class="button blue small back" type="button" data-back>Back</button>
+      <div id="skin-grid" class="skin-grid"></div>
+      <div id="pipe-grid" class="skin-grid" hidden></div>
+      <div class="upgrades">
+        <div class="panel upgrade"><span class="icon">🧲</span><div><b>Coin Magnet</b><small>Pulls nearby coins to you.</small><small id="magnet-level"></small></div><button id="magnet-button" class="button green small" type="button">Buy</button></div>
+        <div class="panel upgrade"><span class="icon">🛡️</span><div><b>Crash Shield</b><small>Survive one crash on your next run.</small><small id="shield-count"></small></div><button id="shield-button" class="button green small" type="button">Buy</button></div>
+      </div>
+    </section>
+
+    <section id="casino" class="screen casino-screen" hidden aria-label="Lucky Feather Casino">
+      <p class="wallet">● <b data-coins>0</b></p>
+      <h2>Lucky Feather Casino</h2>
+      <button class="button blue small back" type="button" data-back>Back</button>
+      <div class="casino-row">
+        <div class="cabinet">
+          <div class="reels" aria-hidden="true"><div class="reel"></div><div class="reel"></div><div class="reel"></div></div>
+          <p id="casino-message" class="casino-message" role="status"></p>
+          <div class="bet-row">
+            <button id="bet-minus" class="button blue small" type="button" aria-label="Lower bet">−</button>
+            <p class="bet">Bet <b id="bet">5</b></p>
+            <button id="bet-plus" class="button blue small" type="button" aria-label="Raise bet">+</button>
+            <button id="spin-button" class="button pink" type="button">SPIN</button>
+            <button id="bet-max" class="button orange small" type="button">MAX</button>
+          </div>
+        </div>
+        <div class="casino-side">
+          <table class="panel paytable"><thead><tr><th>Payouts</th><th>x3</th><th>x2</th></tr></thead><tbody id="paytable"></tbody></table>
+          <div id="double-box" class="double-box" hidden>
+            <button id="double-button" class="button purple small" type="button">Double or Nothing</button>
+            <button id="keep-button" class="button green small" type="button">Keep winnings</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pause" class="screen dim" hidden aria-label="Paused">
+      <h2>Paused</h2>
+      <button id="resume-button" class="button green big" type="button">Resume</button>
+      <button id="quit-button" class="button pink" type="button">Quit to Menu</button>
+    </section>
+
+    <section id="game-over" class="screen dim" hidden aria-live="polite">
+      <h2 class="lost">Game Over</h2>
+      <div class="score-card">
+        <p id="new-best" class="new-best" hidden>NEW BEST!</p>
+        <div><span>SCORE</span><strong id="final-score">0</strong></div>
+        <div><span>BEST</span><strong id="final-best">0</strong></div>
+        <p>Rank: <b id="final-rank">Egg</b> &nbsp; ● +<b id="final-coins">0</b> coins</p>
+      </div>
+      <button id="retry-button" class="button green big" type="button">Play Again</button>
+      <div class="pair">
+        <button id="over-shop-button" class="button orange small" type="button">Shop</button>
+        <button id="menu-button" class="button blue small" type="button">Menu</button>
+      </div>
+    </section>
+
+    <p id="toast" class="toast" role="status"></p>
+  </main>
+  <p class="rotate-hint">📱↻ Turn your phone sideways to play</p>
+  <script src="data.js"></script>
+  <script src="clap.js"></script>
+  <script src="pipes.js"></script>
+  <script src="shop.js"></script>
+  <script src="casino.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
