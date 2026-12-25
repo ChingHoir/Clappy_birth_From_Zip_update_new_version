@@ -12,6 +12,6 @@ if errorlevel 1 (
 )
 del out\sources.txt
 echo Main-Class: clappybird.Main> out\manifest.txt
-jar cfm ClappyBird.jar out\manifest.txt -C out clappybird
+jar cfm ClappyBird.jar out\manifest.txt -C out clappybird -C . assets
 del out\manifest.txt
 echo Built ClappyBird.jar
